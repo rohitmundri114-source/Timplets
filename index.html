@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+ <title>Timplets</title>
+   <!--Links -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<!-- Firestore -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Custom Styles -->
+ <link
+    href="https://cdn.jsdelivr.net/npm/remixicon@4.7.0/fonts/remixicon.css"
+    rel="stylesheet"
+/>
+  <link rel="stylesheet" href="style.css">
+  
+</head>
+
+<body>
+  
+  <header class="head">Timplets</header>
+  
+  
+  
+  <!--pages-->
+<main id="app">
+  
+  <section id="flashcards" class="page active">
+  </section>
+  
+ <section id="voice" class="page">
+   <button id="create-room">create  room</button>
+   <div  id="input-container"  class="hidden">
+   <div class="design">
+     <input  id="data" type="text" placeholder="enter something"
+     maxlength="30">
+     <button id="Confirm-button">Confirm</button>
+     </div>
+   </div>
+   
+  <div id="voice-card"></div>
+  </section>
+  
+  <section id="home" class="page">Home</section>
+  
+</main>
+
+
+
+
+<!--roomUI-->
+<section id="roomUI" class="room hidden">
+  
+    <div class="UI-container">
+    
+    <div class="stage">
+        
+       <div class="host-container">
+         
+      <div class="host">
+        <div class="avatar">1</div>
+      </div>
+      
+        <div class="co-host">
+        <div class="avatar">2</div>
+      </div>
+      
+      
+      <div class="co-host">
+        <div class="avatar">3</div>
+      </div>
+      </div>
+      
+      <div class="co-hosts">
+      
+     <div class="co-host">
+        <div class="avatar">4</div>
+      </div>
+      
+     <div class="co-host">
+        <div class="avatar">5</div>
+      </div>
+      
+     <div class="co-host">
+        <div class="avatar">6</div>
+      </div>
+      </div>
+      
+      
+    <div class="UI-ctrl-cont">
+      
+    <button class="startvoice" id="voice_start">
+   <i class="ri-mic-2-fill"></i></i> </button>
+      
+      <button class="mic-btn muted" id="micBtn">
+  <i class="ri-mic-off-line" id="micIcon"></i>
+   </button>
+
+      <button class="exit" id="close"><i class="ri-file-close-line"></i>
+         </button>
+      </div>
+    </div>
+    
+  <div class="viewBox" id="view">
+    
+  </div>
+    
+  </div>
+  
+</section>
+
+
+
+
+<!--Navigation-->
+<nav class="nav-container">
+  
+  <button data-target="flashcards" class="active-btn">
+    <img src="Assets/Business-Card--Streamline-Core-Neon (1).svg">
+  </button>
+  
+  <button data-target="voice" class="voice">
+    <img src="Assets/Voice-Scan-2--Streamline-Flex-Neon.svg">
+  </button>
+  
+  <button data-target="home">Home</button>
+  
+</nav>
+
+
+ <!--Aogra-->
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+
+  <!-- Project -->
+  <script src="main.js"></script>
+</body>
+</html>
