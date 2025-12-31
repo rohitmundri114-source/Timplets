@@ -30,7 +30,33 @@
 <main id="app">
   
   <section id="flashcards" class="page active">
+   <div class="video-container"   id="video" >
+     
+     <div class="short">
+     <video src="videos/Wisdom.mp4" muted loop playsinline></video>
+     </div>
+     
+     <div class="short">
+       <video src="videos/Video-627.mp4" muted loop
+       playsinline></video>
+     </div>
+   <button class="create-video">
+   </button>
+   </div>
+      <div id="filter-preview"
+    class="filter-preview hidden">
+ <button id="close-filter"></button>
+   <video id="camera" muted loop
+   playsinline>
+     </video>
+</div>
+      
+      
   </section>
+  
+  
+  
+  
   
  <section id="voice" class="page">
    <button id="create-room">create  room</button>
@@ -45,9 +71,18 @@
   <div id="voice-card"></div>
   </section>
   
+  
+  
   <section id="home" class="page">Home</section>
   
 </main>
+
+
+<!--filter-section-->
+
+
+   
+
 
 
 
@@ -123,7 +158,7 @@
     <img src="Assets/Business-Card--Streamline-Core-Neon (1).svg">
   </button>
   
-  <button data-target="voice" class="voice">
+  <button data-target="voice" class="Neon-voice">
     <img src="Assets/Voice-Scan-2--Streamline-Flex-Neon.svg">
   </button>
   

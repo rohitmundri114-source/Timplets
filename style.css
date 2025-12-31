@@ -62,7 +62,6 @@ body {
 .nav-container button {
   background: transparent;
   border: none;
-  color: white;
   padding: 10px 20px;
   border-radius: 20px;
   transition: 0.3s;
@@ -72,7 +71,9 @@ body {
   background: #28282B;
 }
 
-
+.nav-container button.Neon-voice{
+  background: #28282B;
+}
 
 #create-room{
   padding: 10px;
@@ -115,6 +116,56 @@ body {
 .hidden{
   display: none;
 }
+
+.video-container{
+  position: absolute;   /* or fixed */
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100vh - 100px);
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  background: black;
+}
+
+.short{
+  height: 100%;
+  width: 100%;
+  scroll-snap-align: start;
+}
+
+.short video{
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.create-video{
+  height: 50px;
+  width: 50px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(90deg, #7a46ff, #9747ff);
+ 
+  
+  /*position*/
+  
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+}
+
+.ri-add-large-line{
+  font-size: 20px;
+}
+
+
+
+
+
+
 
 /*voice-card*/
 #voice-card{
