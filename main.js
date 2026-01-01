@@ -70,6 +70,7 @@ window.addEventListener("popstate", () => {
 
 
 //flashcards-..
+
 const videos = document.querySelectorAll(".short video");
 
 const observer = new IntersectionObserver((entries) => {
@@ -83,14 +84,51 @@ const observer = new IntersectionObserver((entries) => {
 }, { threshold: 0.7 });
 
 videos.forEach(video => observer.observe(video));
+//variable
+const videocontainer = document.querySelector(".video-container")
+
+//filter-preview
+function createvideo() {
+   const filterpreview = document.getElementById("filter-preview");
+  
+  //UI-Logic..
+  filterpreview.classList.remove("hidden");
+  videocontainer.classList.add("hidden");
+}
+
+const videobtn = document.querySelector(".create-video");
+
+videobtn.addEventListener("click" , () => {
+  createvideo()
+});
+
+//filter--close..
+const closefilter = document.getElementById("close-filter")
+
+closefilter.addEventListener("click", function (){
+  videocontainer.classList.remove("hidden");
+});
 
 
+//camera-Telecast.
+let cameraStream = null;
+const camera = document.getElementById("camera");
 
+async function startCamera(){
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "user" // front camera
+      },
+      audio: false
+    });
 
-
-
-
-
+    camera.srcObject = cameraStream;
+  } catch (err) {
+    console.error("Camera access denied:", err);
+    alert("Camera permission is required");
+  }
+}
 
 
 
