@@ -69,6 +69,8 @@ window.addEventListener("popstate", () => {
 
 
 
+
+
 //flashcards-..
 
 const videos = document.querySelectorAll(".short video");
@@ -84,52 +86,199 @@ const observer = new IntersectionObserver((entries) => {
 }, { threshold: 0.7 });
 
 videos.forEach(video => observer.observe(video));
+
+
+
+
+
+
+
 //variable
 const videocontainer = document.querySelector(".video-container")
 
-//filter-preview
-function createvideo() {
-   const filterpreview = document.getElementById("filter-preview");
-  
-  //UI-Logic..
-  filterpreview.classList.remove("hidden");
+const Template = document.getElementById("template");
+
+
+
+
+
+
+
+//Template-preview
+const CreateVideo = document.querySelector(".create-video")
+
+CreateVideo.addEventListener("click", () => {
   videocontainer.classList.add("hidden");
-}
-
-const videobtn = document.querySelector(".create-video");
-
-videobtn.addEventListener("click" , () => {
-  createvideo()
+  Template.classList.remove("hidden");
 });
 
-//filter--close..
-const closefilter = document.getElementById("close-filter")
 
-closefilter.addEventListener("click", function (){
+
+
+
+
+//Close-Template-preview.
+const Closetemplate = document.getElementById
+("close-template");
+
+Closetemplate.addEventListener("click" , () => {
+  Template.classList.add("hidden")
   videocontainer.classList.remove("hidden");
 });
+
+
+
+
+
+
+//1.Camera-Acess
+
+const Cameraaccess = document.getElementById("Camera-Acess")
+
+const Cameracontainer = document.getElementById("Camera-container")
+
+Cameraaccess.addEventListener("click" , () => {
+  Template.classList.add("hidden")
+  Cameracontainer.classList.remove("hidden");
+  
+  startCamera();
+});
+
+
+
+
+
+//1.1 closing camera access.
+
+const CloseCamera = document.getElementById("CloseCamera")
+
+
+CloseCamera.addEventListener("click", () => {
+  Cameracontainer.classList.add("hidden");
+  Template.classList.remove("hidden");
+  
+  stopCamera();
+});
+
+
+
+
+
 
 
 //camera-Telecast.
 let cameraStream = null;
 const camera = document.getElementById("camera");
+let currentFacingMode = "user";
 
+
+
+
+//start-camera.
 async function startCamera(){
+  stopCamera(); // stop existing stream 
+
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "user" // front camera
-      },
+      video: { facingMode: currentFacingMode },
       audio: false
     });
 
     camera.srcObject = cameraStream;
+    await camera.play().catch(()=>{});
+
+    // mirror only front camera
+    camera.style.transform =
+      currentFacingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
+
   } catch (err) {
-    console.error("Camera access denied:", err);
-    alert("Camera permission is required");
+    alert("Camera error: " + err.name);
   }
 }
 
+
+
+
+//stop-camera.
+function stopCamera(){
+  if(cameraStream){
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  
+}
+
+
+
+
+//camera-swap.
+const cameraSwap = document.getElementById("swap");
+
+cameraSwap.addEventListener("click" , () => {
+  currentFacingMode =
+   currentFacingMode === "user" ?
+   "environment" : "user";
+   
+   startCamera();
+});
+
+
+
+
+
+//camera-video-recording-logic.
+
+ let mediaRecorder;
+let recordedChunks = [];
+let isRecording = false;
+
+function startRecording(){
+  recordedChunks = [];
+
+  mediaRecorder = new MediaRecorder(cameraStream, {
+    mimeType: "video/webm"
+  });
+
+  mediaRecorder.ondataavailable = e => {
+    if(e.data.size > 0){
+      recordedChunks.push(e.data);
+    }
+  };
+
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: "video/webm" });
+    const videoURL = URL.createObjectURL(blob);
+
+    console.log("Recorded video:", videoURL);
+
+    // TEMP: preview recorded video
+    camera.srcObject = null;
+    camera.src = videoURL;
+    camera.controls = true;
+  };
+
+  mediaRecorder.start();
+  isRecording = true;
+  Recording.classList.add("record");
+}
+
+function stopRecording(){
+  mediaRecorder.stop();
+  isRecording = false;
+  Recording.classList.remove("record");
+}
+
+const Recording = document.getElementById("recording");
+
+Recording.addEventListener("click", () => {
+  if(!isRecording){
+   startRecording();
+  }
+  else {
+    stopRecording();
+  }
+  
+});
 
 
 
@@ -152,6 +301,8 @@ createbtn.addEventListener("click" , function(){
   container.classList.remove("hidden");
   
 });
+
+
 
 
 

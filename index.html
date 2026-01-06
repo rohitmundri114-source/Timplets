@@ -18,6 +18,10 @@
 />
   <link rel="stylesheet" href="style.css">
   
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,100..900;1,100..900&family=Yeseva+One&display=swap" rel="stylesheet">
+  
 </head>
 
 <body>
@@ -40,17 +44,57 @@
        <video src="videos/Video-627.mp4" muted loop
        playsinline></video>
      </div>
+     
+     
    <button class="create-video">
+    <img src="Assets/Live-Video--Streamline-Core-Neon.svg">
    </button>
    </div>
-      <div id="filter-preview"
-    class="filter-preview hidden">
- <button id="close-filter"></button>
-   <video id="camera" muted 
-     autoplay  loop
-   playsinline>
-     </video>
-</div>
+   
+   
+     <div id="template" class="template-Picker hidden">
+       
+       
+     <button id="close-template"
+      class="close-Template">
+       <img src="Assets/Logout-2--Streamline-Tabler.svg">
+     </button>
+       
+       
+      <div id="TapCamera" class="opencamera">
+        
+     <img src="Assets/Camera-Plus--Streamline-Unicons.svg"
+     class="camera-plus">
+        
+     <button id="Camera-Acess" class="Camera-btn">
+      Open Camera
+     </button>
+      
+        
+        
+      </div>
+       
+       
+       
+       
+     </div>
+     
+     
+     <div id="Camera-container"
+     class="Camera-design hidden">
+       
+       
+      <button id="CloseCamera" class="Close-Camera">
+       <img src="Assets/Logout-2--Streamline-Tabler.svg">
+      </button>
+       
+       
+      <video id="camera" muted playsinline>
+        </video> 
+       
+       
+     </div>
+    
       
       
   </section>
