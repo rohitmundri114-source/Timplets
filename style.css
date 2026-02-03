@@ -42,9 +42,9 @@ body {
 }
 
 /*page colours*/
-/*#flashcards{
-  background-color: pink;
-}*/
+#flashcards{
+  background-color: transparent;
+}
 #voice{
   background-color: whitesmoke;
 }
@@ -58,7 +58,7 @@ body {
   bottom: 0;
   width: 100%;
   height: 65px;
-  background: black;
+  background-color: black;
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -69,16 +69,10 @@ body {
   border: none;
   padding: 10px 20px;
   border-radius: 20px;
-  transition: 0.3s;
+
 }
 
-.nav-container button.active-btn {
-  background: #28282B;
-}
 
-.nav-container button.Neon-voice{
-  background: #28282B;
-}
 
 #create-room{
   padding: 10px;
@@ -121,139 +115,230 @@ body {
 .hidden{
   display: none;
 }
+/*Video*/
 
-.video-container{
-  position: absolute;   /* or fixed */
+.Container-design {
+  width: 100%;
+  height: 100vh;
+  background: black;
+  position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: calc(100vh - 100px);
-  overflow-y: scroll;
+  overflow-y: auto;
+  overflow-x: hidden;
   scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  
+}
+
+.short {
+  height: 100%;
+  width: 100%;
   background: black;
- 
-}
 
-.short{
-  height: 100%;
-  width: 100%;
   scroll-snap-align: start;
+  scroll-snap-stop: always;
+
+/*  display: flex;
+  align-items: center;
+  justify-content: center;*/
 }
 
-.short video{
-  height: 100%;
+.short video {
   width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
-.create-video{
-  height: 40px;
-  width: 40px;
+.template-preview {
+  height: 12vw;
+  width: 12vw;
   border-radius: 50%;
   border: none;
   background: transparent;
-  
-  /*position*/
-  
   position: fixed;
-  bottom: 15%;
+  z-index: 1;
+  bottom: 10%;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1000;
+}/*button */
+
+.template-preview img {
+  height: 8vh;
+  width: 8vw;
 }
 
-.create-video img {
-  height: 10vh;
-  width: 10vw;
-}
+/*template-container*/
 
-.ri-add-large-line{
-  font-size: 20px;
-}
-
-/*Template-section*/
-.template-Picker{
+.UI-design{
   width: 100%;
-  height: calc(100vh - 100px);
-  left: 0;
-  top: 0;
+  height: 100vh;
+  background: black;
   position: absolute;
-  background: red;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.close-Template{
-  height: 40px;
-  width: 40px;
-  position: fixed;
+.exit-design{
+  height: 10vw;
+  width: 10vw;
   border-radius: 50%;
   border: none;
   background: transparent;
   z-index: 1;
-  left: 2%;
+  position: fixed;
+  left: 3%;
+  top: 3%;
+  
 }
 
-.close-Template img {
-  height: 8vw;
+.exit-design img {
+  height: 8vh;
   width: 8vw;
 }
 
-.opencamera{
+.Upload-design{
   width: 100%;
-  height: 20%;
-  background: white;
+  min-height: 150px;
+  background: whitesmoke;
   display: flex;
-  align-items: center;
   justify-content: center;
+  align-items: center;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}/*Upload-Cont*/
+
+.Upload-design img{
+  height: 8vh;
+  width: 8vw;
 }
 
-.camera-plus{
-  height: 10vw;
-  width: 10vw;
-}
-
-.Camera-btn{
-  padding: 10px;
-  border-radius: 15px;
+.Upload-btn-design{
+  padding: 6px 16px;
+  border-radius: 20px;
   border: none;
   background: linear-gradient(90deg, #7a46ff, #9747ff);
   color: white;
-  
 }
 
-/*Camera-design*/
 
-.Camera-design{
-  width: 100%;
-  height: calc(100vh - 100px);
-  background: black;
+/*.Timplets-container {
   position: absolute;
-  left: 0;
-  top: 0;
+  height: 100vh;
+  width: 100%;
+  
+  background: red;
+
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px;
+
+  padding: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 2;
 }
 
-.Close-Camera{
-  height: 40px;
-  width: 40px;
-  position: fixed;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
-  z-index: 1;
-  left: 2%;
+.Timplets-card {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #111;
 }
 
-.Close-Camera img {
-  height: 8vw;
-  width: 8vw;
+*/
+
+.Timplets-container{
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}/*Template-container */
+
+.Timplets-card {
+  aspect-ratio: 2 / 3;
+  border-radius: 14px;
+  overflow: hidden;
 }
 
-.Camera-design video {
+.Timplets-card video {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
+.Timplets-name {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+
+  font-size: 12px;
+  color: white;
+  background: rgba(0,0,0,0.5);
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+#StageTemplate{
+  width: 100%;
+  height: 100vh;
+  background: red;
+}
+
+#stage-canvas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 10px;
+}
+
+.stage-header {
+  height: 56px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px;
+  background: #000;
+  border-bottom: 1px solid #222;
+}
+
+.stage-header button {
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #222;
+  color: white;
+  border: none;
+}
+
+.stage-slot {
+  background: black;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+.slot-placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+}
+
+.upload-btn {
+  margin-top: 8px;
+}
+
 /*voice-card*/
 #voice-card{
   height: calc(100vh - 160px);
@@ -444,9 +529,9 @@ body {
   }
 }
 
-.mic-btn.muted {
+/*.mic-btn.muted {
   
-}
+}*/
 
 .muted-anim {
   animation: shake 0.3s;

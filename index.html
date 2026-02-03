@@ -10,7 +10,8 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <!-- Firestore -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-
+<!--Supabase-->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- Custom Styles -->
  <link
     href="https://cdn.jsdelivr.net/npm/remixicon@4.7.0/fonts/remixicon.css"
@@ -34,72 +35,76 @@
 <main id="app">
   
   <section id="flashcards" class="page active">
-   <div class="video-container"   id="video" >
-     
-     <div class="short">
-     <video src="videos/Wisdom.mp4" muted loop playsinline></video>
-     </div>
-     
-     <div class="short">
-       <video src="videos/Video-627.mp4" muted loop
-       playsinline></video>
-     </div>
+    
+    
+    
+   <div id="video-container" class="Container-design ">
      
      
-   <button class="create-video">
-    <img src="Assets/Live-Video--Streamline-Core-Neon.svg">
-   </button>
+     <button id="template" class="template-preview">
+       <img src="Assets/Live-Video--Streamline-Core-Neon.svg">
+     </button>
+     
+     
    </div>
    
    
-     <div id="template" class="template-Picker hidden">
-       
-       
-     <button id="close-template"
-      class="close-Template">
-       <img src="Assets/Logout-2--Streamline-Tabler.svg">
-     </button>
-       
-       
-      <div id="TapCamera" class="opencamera">
-        
-     <img src="Assets/Camera-Plus--Streamline-Unicons.svg"
-     class="camera-plus">
-        
-     <button id="Camera-Acess" class="Camera-btn">
-      Open Camera
-     </button>
+   
+   
+   <div id="template-UI" class="UI-design hidden">
+     
+     
+    <button id="exit-template" class="exit-design">
+    <img src="Assets/Logout-2--Streamline-Tabler.svg">
+  </button>  
+     
+
+    <div id="Upload-video" class="Upload-design">
       
-        
-        
-      </div>
-       
-       
-       
-       
-     </div>
+      
+      
+      
+      
+      
+    <img src="Assets/Camera-Plus--Streamline-Unicons.svg">
+      
+     <button id="Upload-btn" class="Upload-btn-design">
+       Upload
+       <input type="file"
+       id="videoinput"
+       hidden >
+       </button>
+
+      
+    </div>
      
-     
-     <div id="Camera-container"
-     class="Camera-design hidden">
-       
-       
-      <button id="CloseCamera" class="Close-Camera">
-       <img src="Assets/Logout-2--Streamline-Tabler.svg">
-      </button>
-       
-       
-      <video id="camera" muted playsinline>
-        </video> 
-       
-       
-     </div>
     
-      
-      
+    
+    <div id="Timplets" class="Timplets-container"></div>
+    
+     
+     
+   </div>
+    
+    
+   
+ <div id="StageTemplate" class=" hidden">
+   
+   <div id="stage-header" class="stage-header">
+  <button id="exitStage">Exit</button>
+  <button id="confirmStage">Confirm</button>
+</div>
+
+   <div id="stage-canvas" class="canvas-design"></div>
+  
+  
+   
+ </div>
+    
+    
+    
+    
   </section>
-  
-  
   
   
   
@@ -121,13 +126,6 @@
   <section id="home" class="page">Home</section>
   
 </main>
-
-
-<!--filter-section-->
-
-
-   
-
 
 
 
@@ -203,11 +201,13 @@
     <img src="Assets/Business-Card--Streamline-Core-Neon (1).svg">
   </button>
   
-  <button data-target="voice" class="Neon-voice">
+  <button data-target="voice" class="active-btn">
     <img src="Assets/Voice-Scan-2--Streamline-Flex-Neon.svg">
   </button>
   
-  <button data-target="home">Home</button>
+  <button data-target="home" class="profile">
+    <img src="Assets/User-Profile-Focus--Streamline-Core-Neon.svg">
+  </button>
   
 </nav>
 

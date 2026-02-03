@@ -1,3 +1,7 @@
+document.addEventListener("DOMContentLoaded", () => {
+  
+
+
 //firebase....
 const firebaseConfig = {
   apiKey: "AIzaSyCPwWhQCM6DdqyseQxxs-KmH7kDlGbCuXo",
@@ -12,6 +16,18 @@ const firebaseConfig = {
   firebase.initializeApp(firebaseConfig);
   var db = firebase.firestore();
 //----End---
+
+//Supabase 
+
+
+const supabaseClient = window.supabase.createClient(
+  "https://lurvcfybamkaldegjvda.supabase.co",
+  "sb_publishable_6wQXc0V5FBsypT8f1MNGyQ_HKEUSv3Y"
+);
+
+
+
+
 
 
 
@@ -69,216 +85,560 @@ window.addEventListener("popstate", () => {
 
 
 
+//Flashcards 
+const Videocontainer = document.getElementById("video-container");
 
+// video observer
+window.shortObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach(entry => {
+      const video = entry.target;
 
-//flashcards-..
+      if (entry.isIntersecting && entry.intersectionRatio > 0.9) {
+        document.querySelectorAll(".Container-design video").forEach(v => {
+          if (v !== video) v.pause();
+        });
 
-const videos = document.querySelectorAll(".short video");
+        if (!video.src && video.dataset.src) {
+          video.src = video.dataset.src;
+        }
 
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.play();
-    } else {
-      entry.target.pause();
-    }
-  });
-}, { threshold: 0.7 });
-
-videos.forEach(video => observer.observe(video));
-
-
-
-
-
-
-
-//variable
-const videocontainer = document.querySelector(".video-container")
-
-const Template = document.getElementById("template");
-
-
-
-
-
-
-
-//Template-preview
-const CreateVideo = document.querySelector(".create-video")
-
-CreateVideo.addEventListener("click", () => {
-  videocontainer.classList.add("hidden");
-  Template.classList.remove("hidden");
-});
-
-
-
-
-
-
-//Close-Template-preview.
-const Closetemplate = document.getElementById
-("close-template");
-
-Closetemplate.addEventListener("click" , () => {
-  Template.classList.add("hidden")
-  videocontainer.classList.remove("hidden");
-});
-
-
-
-
-
-
-//1.Camera-Acess
-
-const Cameraaccess = document.getElementById("Camera-Acess")
-
-const Cameracontainer = document.getElementById("Camera-container")
-
-Cameraaccess.addEventListener("click" , () => {
-  Template.classList.add("hidden")
-  Cameracontainer.classList.remove("hidden");
-  
-  startCamera();
-});
-
-
-
-
-
-//1.1 closing camera access.
-
-const CloseCamera = document.getElementById("CloseCamera")
-
-
-CloseCamera.addEventListener("click", () => {
-  Cameracontainer.classList.add("hidden");
-  Template.classList.remove("hidden");
-  
-  stopCamera();
-});
-
-
-
-
-
-
-
-//camera-Telecast.
-let cameraStream = null;
-const camera = document.getElementById("camera");
-let currentFacingMode = "user";
-
-
-
-
-//start-camera.
-async function startCamera(){
-  stopCamera(); // stop existing stream 
-
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: currentFacingMode },
-      audio: false
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
     });
+  },
+  {
+    root: document.querySelector(".Container-design"),
+    threshold: 0.95
+  }
+);
 
-    camera.srcObject = cameraStream;
-    await camera.play().catch(()=>{});
 
-    // mirror only front camera
-    camera.style.transform =
-      currentFacingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
+
+// scroll observer
+const infiniteObserver = new IntersectionObserver(
+  (entries) => {
+    if (entries[0].isIntersecting) {
+      loadVideoFeed();
+    }
+  },
+  {
+    root: document.querySelector
+    (".Container-design"),
+    threshold: 1
+  }
+);
+
+
+
+
+
+
+
+
+let sentinel = document.getElementById("scroll-sentinel");
+
+if (!sentinel) {
+  sentinel = document.createElement("div");
+  sentinel.id = "scroll-sentinel";
+  sentinel.style.height = "1px";
+  Videocontainer.appendChild(sentinel);
+}
+
+// NOW observe (this fixes your error)
+infiniteObserver.observe(sentinel);
+
+
+
+
+
+//pagnation-data.
+
+let PAGE_SIZE = 7;
+
+let page = 0 ;
+
+let isLoading = false;
+
+let hasMore = true;
+
+
+//load-video-DATA.
+async function loadVideoFeed(){
+  if (isLoading || !hasMore) return;
+
+  isLoading = true;
+
+  const from = page * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { data, error } = await supabaseClient
+    .from("video_posts")
+    .select("id, video_url")
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    console.error("Load failed:", error);
+    isLoading = false;
+    return;
+  }
+
+  if (data.length < PAGE_SIZE) {
+    hasMore = false; // no more videos
+  }
+
+  renderVideos(data);
+
+  page++;
+  isLoading = false;
+}
+
+
+
+
+//Render-videos
+
+function renderVideos(posts) {
+  posts.forEach(post => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "short";
+
+    const video = document.createElement("video");
+    video.src = post.video_url;
+
+    video.muted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.preload = "metadata";
+
+    wrapper.appendChild(video);
+
+    // Insert BEFORE sentinel so sentinel stays last
+    Videocontainer.insertBefore(wrapper, sentinel);
+
+    window.shortObserver.observe(video);
+  });
+}
+
+
+
+//DOM-load-for-loadvideo;
+document.addEventListener("DOMContentLoaded", () => {
+  loadVideoFeed();
+  console.log("video loaded");
+});
+
+
+
+
+
+
+// One-tap unlock for Android Chrome
+document.body.addEventListener(
+  "touchstart",
+  () => {
+    document.querySelectorAll("video").forEach(v => {
+      v.muted = true;
+      v.play().catch(() => {});
+    });
+  },
+  { once: true }
+);
+
+
+
+
+
+//Template 
+
+const template = document.getElementById("template");
+
+
+const TemplateUi = document.getElementById("template-UI");
+
+
+const exitTemplate = document.getElementById("exit-template")
+
+
+
+
+
+
+//Template-open-Logic
+template.addEventListener("click" , () => {
+  Videocontainer.classList.add("hidden");
+  TemplateUi.classList.remove("hidden");
+  loadTemplate();
+});
+
+
+
+
+
+
+//Template-close-logic.
+exitTemplate.addEventListener("click" , () => {
+  TemplateUi.classList.add("hidden")
+  Videocontainer.classList.remove("hidden");
+});
+
+
+
+
+
+
+//Timplets-container.
+
+
+
+ //Raw-video-upload-logic.
+ const uploadBtn = document.getElementById("Upload-btn");
+const videoInput = document.getElementById("videoinput");
+
+uploadBtn.addEventListener("click", () => {
+  videoInput.click();
+});
+
+
+
+
+
+//File-selction-Logic
+videoInput.addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  // Basic validation
+  if (!file.type.startsWith("video/")) {
+    alert("Please select a video");
+    return;
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    alert("Video must be under 50MB");
+    return;
+  }
+
+  await uploadVideo(file);
+
+  videoInput.value = ""; // reset input
+  
+  console.log("video-input")
+});
+
+
+
+
+//video-uploaded-to-supabase
+async function uploadVideo(file) {
+  try {
+    const fileExt = file.name.split(".").pop();
+    const fileName = `uploads/${Date.now()}.${fileExt}`;
+
+    const { error } = await supabaseClient
+      .storage
+      .from("Video") // your bucket name
+      .upload(fileName, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (error) throw error;
+
+    const { data } = supabaseClient
+      .storage
+      .from("Video")
+      .getPublicUrl(fileName);
+
+    const publicUrl = data.publicUrl;
+
+    await saveVideoMeta(publicUrl);
+
+    console.log("Upload success:", publicUrl);
+
+    // Reload feed
+    reloadFeed();
 
   } catch (err) {
-    alert("Camera error: " + err.name);
+    console.error("Upload failed:", err);
+    alert("Upload failed");
   }
 }
 
 
 
 
-//stop-camera.
-function stopCamera(){
-  if(cameraStream){
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
+
+//Saving-metadata
+async function saveVideoMeta(videoURL) {
+  const { error } = await supabaseClient
+    .from("video_posts")
+    .insert([
+      {
+        video_url: videoURL
+      }
+    ]);
+
+  if (error) {
+    console.error("DB insert failed:", error);
   }
+  console.log("metadata-saved")
+}
+
+
+
+
+
+function reloadFeed() {
+  page = 0;
+  hasMore = true;
+  container.innerHTML = "";
+  loadVideoFeed();
+  console.log("video-realoded")
+}
+
+
+
+
+
+//Template-Logic
+
+async function loadTemplate() {
   
+  const { data, error } = await supabaseClient
+    .from("template")
+    .select("*")
+    .eq("is_active", true);
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+  renderTemplateGrid(data);
+  
+  console.log("status-Working");
 }
 
 
 
 
-//camera-swap.
-const cameraSwap = document.getElementById("swap");
+function renderTemplateGrid(Timplates) {
+  const picker = document.getElementById("Timplets");
+  picker.innerHTML = "";
 
-cameraSwap.addEventListener("click" , () => {
-  currentFacingMode =
-   currentFacingMode === "user" ?
-   "environment" : "user";
-   
-   startCamera();
-});
+  Timplates.forEach(row => {
+    const template = row.template;
 
+    const card = document.createElement("div");
+    card.className = "Timplets-card";
 
+    const video = document.createElement("video");
+    video.src = template.preview.clips[0]; // first preview clip
+    video.muted = true;
+    video.loop = true;
+    video.autoplay = true;
+    video.playsInline = true;
 
+    const name = document.createElement("div");
+    name.className = "Timplets-name";
+    name.innerText = row.name;
 
+    card.appendChild(video);
+    card.appendChild(name);
 
-//camera-video-recording-logic.
+    card.onclick = () => {
+      openTemplateStage(template)
+      console.log("no-function");
+    };
 
- let mediaRecorder;
-let recordedChunks = [];
-let isRecording = false;
-
-function startRecording(){
-  recordedChunks = [];
-
-  mediaRecorder = new MediaRecorder(cameraStream, {
-    mimeType: "video/webm"
+    picker.appendChild(card);
   });
-
-  mediaRecorder.ondataavailable = e => {
-    if(e.data.size > 0){
-      recordedChunks.push(e.data);
-    }
-  };
-
-  mediaRecorder.onstop = () => {
-    const blob = new Blob(recordedChunks, { type: "video/webm" });
-    const videoURL = URL.createObjectURL(blob);
-
-    console.log("Recorded video:", videoURL);
-
-    // TEMP: preview recorded video
-    camera.srcObject = null;
-    camera.src = videoURL;
-    camera.controls = true;
-  };
-
-  mediaRecorder.start();
-  isRecording = true;
-  Recording.classList.add("record");
 }
 
-function stopRecording(){
-  mediaRecorder.stop();
-  isRecording = false;
-  Recording.classList.remove("record");
-}
 
-const Recording = document.getElementById("recording");
 
-Recording.addEventListener("click", () => {
-  if(!isRecording){
-   startRecording();
-  }
-  else {
-    stopRecording();
+
+
+function getSlotsFromTemplate(Template) {
+  switch (Template.layout_type) {
+    case "single":
+      return 1;
+
+    case "double":
+      return 2;
+
+    case "triple":
+      return 3;
+
+    default:
+      return 1;
   }
   
-});
+} //Slots engine
+
+
+//video-Upload-with-template.
+let stageState = {
+  template: null,
+  slots: []
+};
+
+
+function openTemplateStage(Template) {
+  
+  stageState.template = Template;
+stageState.slots = [];
+  
+  const stage = document.getElementById("StageTemplate");
+  const canvas = document.getElementById("stage-canvas");
+
+  if (!stage || !canvas) {
+    console.error("Stage elements missing");
+    return;
+  }
+
+  stage.classList.remove("hidden");
+  TemplateUi.classList.add("hidden")
+  
+
+  // clear old content
+  canvas.innerHTML = "";
+
+  console.log("Template received:", Template);
+
+  const slotCount = Template.requirements.clips;
+
+  for (let index = 0; index < slotCount; index++) {
+    const slotEl = document.createElement("div");
+    slotEl.className = "stage-slot";
+    slotEl.dataset.index = index;
+
+    slotEl.innerHTML = `
+      <div class="slot-placeholder">
+        <span>Clip ${index + 1}</span>
+        <button class="upload-btn">Upload</button>
+        <input type="file" accept="video/*" hidden />
+      </div>
+    `;
+
+    const uploadBtn = slotEl.querySelector(".upload-btn");
+    const fileInput = slotEl.querySelector("input");
+
+    uploadBtn.onclick = () => fileInput.click();
+
+    fileInput.onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const url = URL.createObjectURL(file);
+
+  // save file in state
+  stageState.slots[index] = {
+    file,
+    previewUrl: url
+  };
+
+  slotEl.innerHTML = "";
+
+  const video = document.createElement("video");
+  video.src = url;
+  video.muted = true;
+  video.loop = true;
+  video.autoplay = true;
+  video.playsInline = true;
+  video.style.width = "100%";
+  video.style.height = "100%";
+  video.style.objectFit = "cover";
+
+  slotEl.appendChild(video);
+};
+
+    canvas.appendChild(slotEl);
+  }
+
+  console.log("Stage rendered with", slotCount, "slots");
+}//stage-logic
+
+
+
+//Exit-stage-Logic.
+document.getElementById("exitStage").onclick = () => {
+  // Clear state
+  stageState.template = null;
+  stageState.slots = [];
+
+  // Hide stage
+  document.getElementById("StageTemplate").classList.add("hidden");
+
+  // Show template picker again
+  TemplateUi.classList.remove("hidden");
+};
+
+
+//Confirm-btn-Logic.
+document.getElementById("confirmStage").onclick = async () => {
+  if (!stageState.template) return;
+
+  // Validate all slots filled
+  const required = stageState.template.requirements.clips;
+  if (stageState.slots.length < required) {
+    alert("Please upload all clips");
+    return;
+  }
+
+  try {
+    // Upload each slot video
+    const uploadedUrls = [];
+
+    for (let i = 0; i < stageState.slots.length; i++) {
+      const slot = stageState.slots[i];
+      const url = await uploadVideo(slot.file);
+      uploadedUrls.push(url);
+    }
+
+    // Save template post meta
+    await saveTemplatePost({
+      template_id: stageState.template.id,
+      clips: uploadedUrls
+    });
+
+    // Cleanup & go back to feed
+    stageState.template = null;
+    stageState.slots = [];
+
+    document.getElementById("StageTemplate").classList.add("hidden");
+    
+    Videocontainer.classList.remove("hidden");
+    
+    reloadFeed();
+
+  } catch (err) {
+    console.error(err);
+    alert("Upload failed");
+  }
+};
+
+
+
+
+//saving-video-template.
+async function saveTemplatePost(data) {
+  const { error } = await supabaseClient
+    .from("video_posts")
+    .insert([
+      {
+        template_id: data.template_id,
+        clips: data.clips  // JSON array
+      }
+    ]);
+
+  if (error) throw error;
+}
+
+
 
 
 
@@ -402,7 +762,7 @@ createbtn.addEventListener("click" , function(){
   
   
   
-  
+  //Logic-for-admin-leave
   async function adminLeaveRoom(roomId) {
   const roomRef = db.collection("rooms").doc(roomId);
   const usersRef = roomRef.collection("users");
@@ -720,7 +1080,37 @@ async function Joinvoicechannel(docId){
   console.log("Joined Agora:", roomId);
 };
    
-     
+  
+let isMicOn = true;
+
+const micBtn = document.getElementById("micBtn");
+const micIcon = document.getElementById("micIcon");
+
+micBtn.addEventListener("click", async () => {
+  if (!localAudioTrack) {
+    console.warn("Mic not started yet");
+    return;
+  }
+
+  isMicOn = !isMicOn;
+
+  // 🔊 Agora mic control
+  await localAudioTrack.setEnabled(isMicOn);
+
+  //  UI + animation
+  if (isMicOn) {
+    micIcon.classList.remove("muted-anim");
+    micIcon.classList.add("mic-btn.unmuted");
+  } else {
+    micIcon.classList.remove("mic-btn.unmuted");
+    micIcon.classList.add("muted-anim");
+  }
+});
+
+
+
+
+   
      
  async function leaveVoicechannel(){
     // Agora cleanup
@@ -771,27 +1161,27 @@ exit.addEventListener("click", () => {
  
  
    //mic-animation
-   const micBtn = document.getElementById("micBtn");
-const micIcon = document.getElementById("micIcon");
+   const MicBtn = document.getElementById("micBtn");
+const MicIcon = document.getElementById("micIcon");
 
 let muted = true;
 
-micBtn.addEventListener("click", () => {
+MicBtn.addEventListener("click", () => {
   muted = !muted;
 
   if (muted) {
-    micBtn.classList.remove("unmuted");
-    micBtn.classList.add("muted", "muted-anim");
-    micIcon.className = "ri-mic-off-line";
+    MicBtn.classList.remove("unmuted");
+    MicBtn.classList.add("muted", "muted-anim");
+    MicIcon.className = "ri-mic-off-line";
 
     setTimeout(() => {
-      micBtn.classList.remove("muted-anim");
+      MicBtn.classList.remove("muted-anim");
     }, 300);
 
   } else {
-    micBtn.classList.remove("muted");
-    micBtn.classList.add("unmuted");
-    micIcon.className = "ri-mic-line";
+    MicBtn.classList.remove("muted");
+    MicBtn.classList.add("unmuted");
+    MicIcon.className = "ri-mic-line";
   }
 });
 /*******END******/
@@ -810,4 +1200,4 @@ micBtn.addEventListener("click", () => {
 confirmbtn.addEventListener("click", Createroom);
   
  
- 
+});
