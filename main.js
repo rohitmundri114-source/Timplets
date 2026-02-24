@@ -1,5 +1,17 @@
+
+
+
+
+//App-Logic.
 document.addEventListener("DOMContentLoaded", () => {
   
+
+
+
+
+
+
+
 
 
 //firebase....
@@ -17,53 +29,109 @@ const firebaseConfig = {
   var db = firebase.firestore();
 //----End---
 
-//Supabase 
 
 
-const supabaseClient = window.supabase.createClient(
-  "https://lurvcfybamkaldegjvda.supabase.co",
-  "sb_publishable_6wQXc0V5FBsypT8f1MNGyQ_HKEUSv3Y"
-);
-
-
-
+       
+      //Agora-Config. 
+ const APP_ID =  "c0aaefec9bad469eaa9f3d5562bf8dc0"
+let client ;
+let localAudioTrack;
 
 
 
 
-//page-logic
-const pages = document.querySelectorAll(".page");
+
+
+
+
+
+
+
+
+
+
+
+
+        /**App-Logic**/
+        
+ //hide-all-pages.       
+function hideAllPages() {
+  document.querySelectorAll(".page").forEach(p => {
+    p.classList.remove("active");
+  });
+}
+
+/* ===============================
+        NAVIGATION
+================================ */
+
 const navButtons = document.querySelectorAll(".nav-container button");
-
-let currentPage = document.querySelector(".page.active");
+/*
+let currentPage = null;
 
 function navigate(targetId) {
-  if (currentPage.id === targetId) return;
-
   const nextPage = document.getElementById(targetId);
+  if (!nextPage) return;
 
-  // hide current
-  currentPage.classList.remove("active");
+  if (currentPage) {
+    currentPage.classList.remove("active");
+  }
 
-  // show next
   nextPage.classList.add("active");
   currentPage = nextPage;
 
-  // nav state
   navButtons.forEach(btn => btn.classList.remove("active-btn"));
+
   document
     .querySelector(`[data-target="${targetId}"]`)
-    .classList.add("active-btn");
+    ?.classList.add("active-btn");
 
-  // URL (SPA feel)
+  history.pushState({}, "", `#${targetId}`);
+
+  
+    
+  }
+*/
+
+function navigate(targetId) {
+
+  const nextPage = document.getElementById(targetId);
+  if (!nextPage) return;
+
+  // ⭐ hide everything first
+  hideAllPages();
+
+  nextPage.classList.add("active");
+  currentPage = nextPage;
+
+  navButtons.forEach(btn => btn.classList.remove("active-btn"));
+
+  document
+    .querySelector(`[data-target="${targetId}"]`)
+    ?.classList.add("active-btn");
+
   history.pushState({}, "", `#${targetId}`);
 }
 
 
 
-// nav clicks
+
+
+/* ===============================
+        NAV BUTTON CLICKS
+================================ */
+
+
 navButtons.forEach(btn => {
   btn.addEventListener("click", () => {
+
+    // ⭐ profile nav special handling
+    if (btn.classList.contains("profile")) {
+      openProfile(CURRENT_USER_ID);
+      return;
+    }
+
+    // normal pages
     navigate(btn.dataset.target);
   });
 });
@@ -72,7 +140,11 @@ navButtons.forEach(btn => {
 
 
 
-// browser back / refresh support
+/* ===============================
+        BROWSER SUPPORT
+================================ */
+
+/*
 window.addEventListener("load", () => {
   const route = location.hash.replace("#", "") || "flashcards";
   navigate(route);
@@ -82,38 +154,154 @@ window.addEventListener("popstate", () => {
   const route = location.hash.replace("#", "") || "flashcards";
   navigate(route);
 });
+*/
+
+window.addEventListener("popstate", () => {
+
+  const route = location.hash.replace("#", "") || "flashcards";
+
+  if (route === "profile") {
+    openProfile(CURRENT_USER_ID);
+    return;
+  }
+
+  if (route === "edit-profile") {
+    openEditProfile();
+    return;
+  }
+
+  // default pages
+  navigate(route);
+});
+
+window.addEventListener("load", () => {
+
+  const route = location.hash.replace("#", "") || "flashcards";
+
+  hideAllPages();
+
+  if (route === "profile") {
+    openProfile(CURRENT_USER_ID);
+    return;
+  }
+
+  if (route === "edit-profile") {
+    openEditProfile();
+    return;
+  }
+
+  navigate(route);
+});
+
+/*
+window.addEventListener("load", () => {
+
+  const route = location.hash.replace("#", "") || "flashcards";
+
+  if (route === "profile") {
+    openProfile(CURRENT_USER_ID);
+    return;
+  }
+
+  if (route === "edit-profile") {
+    openEditProfile();
+    return;
+  }
+
+  // default pages
+  navigate(route);
+});*/
+
+/*
+window.addEventListener("load", () => {
+  const route = location.hash.replace("#", "") || "flashcards";
+  navigate(route);
+
+  loadVideoFeed();   // 👈 force first video load
+}); */
+
+
+//Supabase 
+const supabaseClient = window.supabase.createClient(
+  "https://lurvcfybamkaldegjvda.supabase.co",
+  "sb_publishable_6wQXc0V5FBsypT8f1MNGyQ_HKEUSv3Y"
+);
+
+
+//Caching
+let feedCache = [];
+let feedLoaded = false;
+const profileCache = {};
+const profilePostsCache = {};
 
 
 
-//Flashcards 
+
+
+
+/*****
+       Flashcards         
+                   *****/
+                   
+const DEV_STOP_FEED = true;
+
+const CURRENT_USER_ID = "fba79f77-289e-4a20-a7f8-c0c7316aa399";
+
+
+
 const Videocontainer = document.getElementById("video-container");
 
+const flashcards = document.getElementById("flashcards");
+
+
+
+
+//Record-total-Views.
+const viewedVideos = new Set();
+
+
+
+
+async function recordView(videoId) {
+  await supabaseClient.rpc("increment_view", {
+    video_id: videoId
+  });
+}
+
+
+
+
 // video observer
-window.shortObserver = new IntersectionObserver(
-  (entries) => {
-    entries.forEach(entry => {
-      const video = entry.target;
+window.shortObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    const video = entry.target;
 
-      if (entry.isIntersecting && entry.intersectionRatio > 0.9) {
-        document.querySelectorAll(".Container-design video").forEach(v => {
-          if (v !== video) v.pause();
-        });
+    if (
+      entry.isIntersecting &&
+      entry.intersectionRatio > 0.6
+    ) {
+      const wrapper = video.closest(".short");
+      const videoId = wrapper.dataset.videoId;
 
-        if (!video.src && video.dataset.src) {
-          video.src = video.dataset.src;
-        }
-
-        video.play().catch(() => {});
-      } else {
-        video.pause();
+      if (!viewedVideos.has(videoId)) {
+        viewedVideos.add(videoId);
+        recordView(videoId);
       }
-    });
-  },
-  {
-    root: document.querySelector(".Container-design"),
-    threshold: 0.95
-  }
-);
+
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  });
+}, { threshold: 0.6 });
+
+
+
+
+
+
+
+
 
 
 
@@ -125,11 +313,13 @@ const infiniteObserver = new IntersectionObserver(
     }
   },
   {
-    root: document.querySelector
-    (".Container-design"),
+    root: document.querySelector(".Container-design"),
     threshold: 1
   }
 );
+
+
+
 
 
 
@@ -147,6 +337,16 @@ if (!sentinel) {
   Videocontainer.appendChild(sentinel);
 }
 
+
+
+
+
+
+
+
+
+
+
 // NOW observe (this fixes your error)
 infiniteObserver.observe(sentinel);
 
@@ -154,9 +354,15 @@ infiniteObserver.observe(sentinel);
 
 
 
+
+
+
+
+
+
 //pagnation-data.
 
-let PAGE_SIZE = 7;
+let PAGE_SIZE = 2;
 
 let page = 0 ;
 
@@ -165,8 +371,21 @@ let isLoading = false;
 let hasMore = true;
 
 
+
+
+
+
+
+
+
+
+
+
 //load-video-DATA.
 async function loadVideoFeed(){
+  
+  if(DEV_STOP_FEED) return;
+  
   if (isLoading || !hasMore) return;
 
   isLoading = true;
@@ -175,11 +394,20 @@ async function loadVideoFeed(){
   const to = from + PAGE_SIZE - 1;
 
   const { data, error } = await supabaseClient
-    .from("video_posts")
-    .select("id, video_url")
-    .order("created_at", { ascending: false })
-    .range(from, to);
-
+  .from("video_posts")
+  .select(`
+  id,
+  user_id,
+  video_url,
+  caption,
+  profiles (
+    username,
+    avatar_url
+  )
+`)
+  .order("created_at", { ascending: false })
+  .range(from, to);
+  
   if (error) {
     console.error("Load failed:", error);
     isLoading = false;
@@ -199,37 +427,223 @@ async function loadVideoFeed(){
 
 
 
-//Render-videos
 
+
+
+
+
+
+
+
+//Render-videos
 function renderVideos(posts) {
   posts.forEach(post => {
     const wrapper = document.createElement("div");
     wrapper.className = "short";
+    wrapper.dataset.videoId = post.id;
 
+    /* ================= VIDEO ================= */
     const video = document.createElement("video");
     video.src = post.video_url;
-
     video.muted = true;
     video.playsInline = true;
     video.loop = true;
-    video.preload = "metadata";
+    video.preload = "none";
 
-    wrapper.appendChild(video);
+    /* ================= ACTIONS ================= */
+    const actions = document.createElement("div");
+    actions.className = "video-actions";
 
-    // Insert BEFORE sentinel so sentinel stays last
+    actions.innerHTML = `
+      <button class="action-btn like-btn">
+        <i class="ri-heart-line"></i>
+        <span class="like-count">0</span>
+      </button>
+      <button class="action-btn comment-btn">
+        <i class="ri-chat-3-line"></i>
+      </button>
+      <button class="action-btn share-btn">
+        <i class="ri-share-forward-line"></i>
+      </button>
+    `;
+
+    /* ================= BOTTOM USER INFO ================= */
+    const bottomInfo = document.createElement("div");
+    bottomInfo.className="video-bottom-info";
+    bottomInfo.innerHTML = `
+  <div class="user-row">
+    <img class="user-avatar clickable-avatar"
+         src="${post.profiles?.avatar_url || 'default.png'}"
+         loading="lazy">
+    <span class="username">
+      ${post.profiles?.username || "user"}
+    </span>
+  </div>
+
+  <div class="video-caption">
+    ${post.caption || ""}
+  </div>
+`;
+
+    /* ================= APPEND ================= */
+    wrapper.append(video, actions, bottomInfo);
     Videocontainer.insertBefore(wrapper, sentinel);
-
     window.shortObserver.observe(video);
+    wrapper.querySelector(".clickable-avatar").addEventListener("click", () => {
+  openProfile(post.user_id, post.profiles);
+});
   });
+  
+  
+
+  console.log("renderVideos working");
 }
 
 
 
+// Cache-Logic
+if (Array.isArray(data) && data.length > 0) {
+  feedCache.push(...data);
+  renderVideos(data);
+}
+
+
+
+
+
+
+
+
+
+//Like-Unlike-Logic.
+
+
+ //Heart-Burst.
+function heartBurst(btn) {
+  const rect = btn.getBoundingClientRect();
+  const container = btn.closest(".short");
+
+  for (let i = 0; i < 6; i++) {
+    const heart = document.createElement("div");
+    heart.className = "heart-burst";
+    heart.innerText = "❤️";
+
+    // Random burst direction
+    const x = (Math.random() - 0.5) * 80;
+    const y = (Math.random() - 1) * 80;
+
+    heart.style.left = rect.left - container.getBoundingClientRect().left + "px";
+    heart.style.top = rect.top - container.getBoundingClientRect().top + "px";
+    heart.style.setProperty("--x", `${x}px`);
+    heart.style.setProperty("--y", `${y}px`);
+
+    container.appendChild(heart);
+
+    // Remove after animation
+    setTimeout(() => heart.remove(), 700);
+  }
+}
+
+
+
+
+
+
+
+
+//like-Unlike-Control.
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".like-btn");
+  if (!btn) return;
+
+  const icon = btn.querySelector("i");
+  const countSpan = btn.querySelector(".like-count");
+
+  let count = parseInt(countSpan.innerText);
+
+  // ❤️ LIKE
+  if (!btn.classList.contains("liked")) {
+    btn.classList.add("liked");
+    btn.classList.remove("unliked");
+
+    icon.classList.remove("ri-heart-line");
+    icon.classList.add("ri-heart-fill");
+    icon.style.color = "#ff3b5c";
+
+    countSpan.innerText = count + 1;
+
+    // 💥 burst animation
+    heartBurst(btn);
+  }
+  // 💔 UNLIKE
+  else {
+    btn.classList.remove("liked");
+    btn.classList.add("unliked");
+
+    icon.classList.remove("ri-heart-fill");
+    icon.classList.add("ri-heart-line");
+    icon.style.color = "white";
+
+    countSpan.innerText = Math.max(0, count - 1);
+  }
+});
+
+
+
+
+
+
+
+
+//Double-Tap
+let lastTap = 0;
+
+document.addEventListener("click", (e) => {
+  const video = e.target.closest("video");
+  if (!video) return;
+
+  const now = Date.now();
+  if (now - lastTap < 300) {
+    const btn = video.closest(".short").querySelector(".like-btn");
+    if (btn && !btn.classList.contains("liked")) {
+      btn.click();
+    }
+  }
+  lastTap = now;
+});
+
+
+
+
+
+
+
+
+
+
+
 //DOM-load-for-loadvideo;
+/*
 document.addEventListener("DOMContentLoaded", () => {
   loadVideoFeed();
   console.log("video loaded");
-});
+});*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -252,15 +666,19 @@ document.body.addEventListener(
 
 
 
-//Template 
-
-const template = document.getElementById("template");
 
 
-const TemplateUi = document.getElementById("template-UI");
 
 
-const exitTemplate = document.getElementById("exit-template")
+
+
+//Template--And--Upload-logic.
+
+
+
+
+
+
 
 
 
@@ -268,564 +686,1048 @@ const exitTemplate = document.getElementById("exit-template")
 
 
 //Template-open-Logic
-template.addEventListener("click" , () => {
-  Videocontainer.classList.add("hidden");
-  TemplateUi.classList.remove("hidden");
+
+const uploadSection = document.getElementById("upload-section");
+const floatingUploadBtn = document.getElementById("template");
+const closeUploadBtn = document.getElementById("closeUploadBtn");
+
+floatingUploadBtn.addEventListener("click", () => {
+  uploadSection.classList.add("active");
+});
+
+closeUploadBtn.addEventListener("click", () => {
+  uploadSection.classList.remove("active");
+  resetUploadUI();
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   //Upload-container.
+   
   
-});
+  const videoInput = document.getElementById("videoInput");
+const selectVideoBtn = document.getElementById("selectVideoBtn");
+const previewVideo = document.getElementById("previewVideo");
+const confirmUploadBtn = document.getElementById("confirmUploadBtn");
+const captionInput = document.getElementById("captionInput");
+
+let selectedFile = null; 
 
 
 
 
 
-
-//Template-close-logic.
-exitTemplate.addEventListener("click" , () => {
-  TemplateUi.classList.add("hidden")
-  Videocontainer.classList.remove("hidden");
-});
-
-
-
-
-
-
-//Timplets-container.
-
-
-
- //Raw-video-upload-logic.
- const uploadBtn = document.getElementById("Upload-btn");
-const videoInput = document.getElementById("videoinput");
-
-uploadBtn.addEventListener("click", () => {
+selectVideoBtn.addEventListener("click", () => {
   videoInput.click();
 });
 
+videoInput.addEventListener("change", (e) => {
+  selectedFile = e.target.files[0];
 
+  if (!selectedFile) return;
 
-
-
-//File-selction-Logic
-videoInput.addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  // Basic validation
-  if (!file.type.startsWith("video/")) {
-    alert("Please select a video");
-    return;
-  }
-
-  if (file.size > 50 * 1024 * 1024) {
-    alert("Video must be under 50MB");
-    return;
-  }
-
-  await uploadVideo(file);
-
-  videoInput.value = ""; // reset input
-  
-  console.log("video-input")
+  // show preview
+  previewVideo.src = URL.createObjectURL(selectedFile);
+  previewVideo.style.display = "block";
+  previewVideo.muted = true;
+  previewVideo.play().catch(()=>{});
 });
 
 
 
 
-//video-uploaded-to-supabase
-async function uploadVideo(file) {
+
+confirmUploadBtn.addEventListener("click", async () => {
+
+  if (!selectedFile) {
+    alert("Select video first");
+    return;
+  }
+
+  confirmUploadBtn.textContent = "Sharing...";
+  confirmUploadBtn.disabled = true;
+
   try {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `uploads/${Date.now()}.${fileExt}`;
 
-    const { error } = await supabaseClient
-      .storage
-      .from("Video") // your bucket name
-      .upload(fileName, file, {
-        contentType: file.type,
-        upsert: false
-      });
+    // unique file name
+    const fileName = `public/${Date.now()}_${selectedFile.name}`;
 
-    if (error) throw error;
+    // 1️⃣ Upload to storage
+    const { error: uploadError } = await supabaseClient.storage
+      .from("Video")
+      .upload(fileName, selectedFile);
 
-    const { data } = supabaseClient
-      .storage
+    if (uploadError) throw uploadError;
+
+    // 2️⃣ Get public url
+    const { data: publicUrlData } = supabaseClient.storage
       .from("Video")
       .getPublicUrl(fileName);
 
-    const publicUrl = data.publicUrl;
+    const videoUrl = publicUrlData.publicUrl;
 
-    await saveVideoMeta(publicUrl);
+    // 3️⃣ Insert into DB
+    const { error: insertError } = await supabaseClient
+      .from("video_posts")
+      .insert({
+       user_id : 
+  "fba79f77-289e-4a20-a7f8-c0c7316aa399",
+        video_url: videoUrl,
+        caption: captionInput.value
+      });
 
-    console.log("Upload success:", publicUrl);
+    if (insertError) throw insertError;
 
-    // Reload feed
-    reloadFeed();
+    alert("Posted 🎉");
+
+    // reset UI
+    resetUploadUI();
 
   } catch (err) {
-    console.error("Upload failed:", err);
+    console.error(err);
     alert("Upload failed");
   }
+
+  confirmUploadBtn.textContent = "Share";
+  confirmUploadBtn.disabled = false;
+
+});
+
+
+
+
+
+function resetUploadUI() {
+  previewVideo.src = "";
+  previewVideo.style.display = "none";
+  captionInput.value = "";
+  videoInput.value = "";
+  selectedFile = null;
 }
 
 
 
 
 
-//Saving-metadata
-async function saveVideoMeta(videoURL) {
-  const { error } = await supabaseClient
-    .from("video_posts")
-    .insert([
-      {
-        video_url: videoURL
-      }
-    ]);
-
-  if (error) {
-    console.error("DB insert failed:", error);
-  }
-  console.log("metadata-saved")
-}
 
 
 
 
 
+//ReloadFeed
 function reloadFeed() {
   page = 0;
   hasMore = true;
-  container.innerHTML = "";
   loadVideoFeed();
   console.log("video-realoded")
 }
 
-     /****End****/
+
+//User-profile..
+
+/* Old-function
+async function openProfile(userId, profileData) {
+
+  // 1️⃣ Navigate page
+  navigate("profile");
+
+  // 2️⃣ Fill header
+  document.getElementById("profileAvatar").src =
+    profileData?.avatar_url || "default.png";
+
+  document.getElementById("profileUsername").textContent =
+    profileData?.username || "User";
+
+  // 3️⃣ Load videos
+  const { data } = await supabaseClient
+    .from("video_posts")
+    .select("id, video_url")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  renderProfileVideos(data);
+}.Old-function*/
 
 
+ //Open-Profile
+async function openProfile(userId) {
 
+  navigate("profile");
 
+  let profile;
+  let posts;
 
+const editBtn = document.getElementById("editProfileBtn");
+const followBtn = document.getElementById("follow-btn");
 
+if (userId === CURRENT_USER_ID) {
+  editBtn.style.display = "block";
+  followBtn.style.display = "none";
+} else {
+  editBtn.style.display = "none";
+  followBtn.style.display = "block";
+}
 
+  /* =========================
+        1️⃣ PROFILE CACHE
+  ========================= */
 
+  if (profileCache[userId]) {
+    profile = profileCache[userId];
+  } else {
+    const { data } = await supabaseClient
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .single();
 
+    profile = data;
+    profileCache[userId] = data;
+  }
 
+  document.getElementById("profileAvatar").src =
+    profile?.avatar_url || "default.png";
 
+  document.getElementById("profileUsername").textContent =
+    profile?.username || "User";
 
+  document.getElementById("User-Bio").textContent =
+    profile?.bio || "";
 
+  /* =========================
+        2️⃣ POSTS CACHE
+  ========================= */
 
+  if (profilePostsCache[userId]) {
+    posts = profilePostsCache[userId];
+  } else {
+    const { data } = await supabaseClient
+      .from("video_posts")
+      .select("id, video_url, views")
+      .eq("user_id", userId);
 
-//input-container-logic...
-const createbtn = document.getElementById("create-room");
-const container = 
-document.getElementById("input-container");
-const confirmbtn = document.getElementById("Confirm-button");
-const Container = document.getElementById("voice-card");
+    posts = data;
+    profilePostsCache[userId] = data;
+  }
 
-//container-logic...
-createbtn.addEventListener("click" , function(){
-  createbtn.classList.add("hidden")
-  container.classList.remove("hidden");
+  renderProfileVideos(posts);
+
+  /* =========================
+        3️⃣ STATS
+  ========================= */
+
+  const postCount = posts?.length || 0;
+  const viewCount = posts?.reduce((sum, p) => sum + (p.views || 0), 0);
+
+  document.getElementById("postCount").textContent = postCount;
+  document.getElementById("viewCount").textContent = viewCount;
+
+  /* =========================
+        4️⃣ FOLLOWERS COUNT
+  ========================= */
+
+  const { count } = await supabaseClient
+    .from("followers")
+    .select("*", { count: "exact", head: true })
+    .eq("following_id", userId);
+
+  document.getElementById("followerCount").textContent = count || 0;
   
+  await checkFollowState(userId);
+  document.getElementById("follow-btn").dataset.profileId = userId;
+}
+
+
+
+
+//Exit-Profile
+document.getElementById("exitProfileBtn").addEventListener("click", () => {
+  navigate("flashcards");   // your feed page id
 });
 
 
+ async function checkFollowState(profileId) {
 
+  const { data } = await supabaseClient
+    .from("followers")
+    .select("*")
+    .eq("follower_id", CURRENT_USER_ID)
+    .eq("following_id", profileId)
+    .maybeSingle();
 
+  const btn = document.getElementById("follow-btn");
 
-
-
-
-//data-saving-process.
- //Getting-elements.
- const Data = document.getElementById("data");
- Data.focus();
-  function Createroom(){
-    const UserInput = Data.value.trim();
-    if(UserInput.length > 30){
-      alert("words exceeded")
-      return;
-    }
-    
-    //firebase-process
-    db.collection("rooms").add({
-  name: UserInput,
-  createdBy: user.id,
-  createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  }).then((docRef)=> {
-      console.log("Document written with id:",docRef.id);
-      //Reset-UI.
-      Data.value ="";
-      
-  container.classList.add("hidden")
-  createbtn.classList.remove("hidden");
-      
-     //admin...
-     joinRoomAsAdmin(docRef.id);
-      
-      
-       })
-      .catch((error) => {
-       console.error("Error adding document: ", error);
-  });
-
-   };
-  
-  
-  
-  
-  //admin-control
-  
-  function joinRoomAsAdmin(roomId) {
-  currentRoomId = roomId;
-  isAdmin = true;
-
-  // save admin in users list
-  db.collection("rooms")
-    .doc(roomId)
-    .collection("users")
-    .doc(user.id)
-    .set({
-     name: user.name,
-     avatarUrl: user.avatarUrl,
-     role: "admin",
-     joinedAt: 
-     firebase.firestore.FieldValue.serverTimestamp()
-    });
-
-  openRoomUI();
-}
-  
-  
-  
-  
-  
-  function openRoomUI() {
-  document.getElementById("voice-card").classList.add("hidden");
-  document.getElementById("roomUI").classList.remove("hidden");
-  document.getElementById("app").classList.add("hidden");
-}
-
-  
-  
-  
-  //router-for-leaving
-  async function handleLeaveRoom(roomId) {
-    if (!roomId) return;
-  const roomRef = db.collection("rooms").doc(roomId);
-  const snap = await roomRef.get();
-  if (!snap.exists) return;
-
-  const { createdBy } = snap.data();
-
-  if (createdBy === user.id) {
-    await adminLeaveRoom(roomId);
+  if (data) {
+    btn.textContent = "Following";
+    btn.dataset.following = "true";
   } else {
-    leaveroom(roomId); 
-    //existing function
+    btn.textContent = "Follow";
+    btn.dataset.following = "false";
   }
 }
-  
-  
-  
-  
-  //Logic-for-admin-leave
-  async function adminLeaveRoom(roomId) {
-  const roomRef = db.collection("rooms").doc(roomId);
-  const usersRef = roomRef.collection("users");
-
-  const usersSnap = await usersRef.get();
-
-  const batch = db.batch();
-  usersSnap.forEach(doc => batch.delete(doc.ref));
-  await batch.commit();
-
-  await roomRef.delete(); 
- // room gone
- if (unsubscribeRoom) unsubscribeRoom();
-if (roomDeleteUnsub) roomDeleteUnsub();
-resetUI();
-}
-  
-  
-  
-  
-  function resetUI() {
-  const roomUi = document.getElementById("roomUI");
-  const app = document.getElementById("app");
-  const nav = document.querySelector(".nav-container");
-
-  roomUi.classList.add("hidden");
-  app.classList.remove("hidden");
-  nav.classList.remove("hidden");
-
-  if (roomDeleteUnsub) roomDeleteUnsub();
-}
 
 
-function watchRoomDeletion(roomId) {
-  return db.collection("rooms")
-    .doc(roomId)
-    .onSnapshot(doc => {
-      if (!doc.exists) {
-        alert("Admin ended the room");
-        resetUI();
-      }
-    });
-}
-  
-  
- /**END***/
- 
- 
- 
- 
- 
-  //Loading-firebase-documents.
-   function loadrooms() {
-const VoiceContainer = document.getElementById("voice-card");
+//toggle-follow-BTN.
+document.getElementById("follow-btn").addEventListener("click", async () => {
 
-db.collection("rooms")
-.orderBy("createdAt", "desc")
-.onSnapshot((snapshot) => {
+  const btn = document.getElementById("follow-btn");
+  const profileId = btn.dataset.profileId;
+  const isFollowing = btn.dataset.following === "true";
 
-  //this fixes duplicates
-  VoiceContainer.innerHTML = "";  
+  if (isFollowing) {
 
-  snapshot.forEach((doc) => {  
-    const data = doc.data();  
+    // UNFOLLOW
+    await supabaseClient
+      .from("followers")
+      .delete()
+      .eq("follower_id", CURRENT_USER_ID)
+      .eq("following_id", profileId);
 
-    voicecard(doc.id,data.name);  
-  });  
+    btn.textContent = "Follow";
+    btn.dataset.following = "false";
+
+  } else {
+
+    // FOLLOW
+    await supabaseClient
+      .from("followers")
+      .insert({
+        follower_id: CURRENT_USER_ID,
+        following_id: profileId
+      });
+
+    btn.textContent = "Following";
+    btn.dataset.following = "true";
+  }
+
+  // refresh follower count
+  updateFollowerCount(profileId);
 
 });
 
-} 
-  
-  
-  
-  
-  
-  //creating-voice-card.
-  function voicecard(docId,userInput){
-    const Container= document.getElementById("voice-card");
-    const card = document.createElement("div");
-    card.classList.add("voice-card")
- card.dataset.roomId = docId;
-card.dataset.roomName = userInput;
-    card.innerHTML =`
-    <div class="vc-left">
-    <div class="avatar"></div>
-  </div>
 
-  <div class="vc-right">
-    <div class="vc-top">
-      <div class="live-dot"></div>
-      <span class="live-text">Live now</span>
-       <i class="ri-group-fill">
-       <span> 23 </span>
-       </i> 
-       
-    </div>
+//followers-Count-Update
+async function updateFollowerCount(profileId) {
+  const { count } = await supabaseClient
+    .from("followers")
+    .select("*", { count: "exact", head: true })
+    .eq("following_id", profileId);
 
-    <p class="room-name">
-    ${userInput}
-    </p>
+  document.getElementById("followerCount").textContent = count || 0;
+}
 
-    <button class="join-btn">Join</button>
-  </div>
+
+
+
+//render-Profile
+function renderProfileVideos(posts) {
+
+  if (!posts) return;
+
+  const container = document.getElementById("profileVideo-cnt");
+  container.innerHTML = "";
+
+  posts.forEach(post => {
+
+  const tile = document.createElement("div");
+  tile.className = "profile-tile";
+  tile.dataset.videoId = post.id;
+
+  const video = document.createElement("video");
+  video.src = post.video_url;
+  video.muted = true;
+  video.playsInline = true;
+  video.loop = true;
+  video.preload = "none";
+
+  // ⭐ overlay
+  const overlay = document.createElement("div");
+  overlay.className = "profile-overlay";
+  overlay.innerHTML = `<i class="ri-play-fill"></i>`;   // remix icon
+
+  // overlay click → open feed
+  overlay.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openFeedAtVideo(post.id);
+  });
+
+  tile.append(video, overlay);
+  container.appendChild(tile);
+});
   
-    `
-    
-    Container.appendChild(card)
-    
-   const join = card.querySelector(".join-btn")
-   join.addEventListener("click",
-    async () => {
-    await joinroom(docId)
-     });
-   }
+}
 
+
+
+
+//Open-Feed-At-Video
+function openFeedAtVideo(videoId) {
+
+  // 1️⃣ Navigate back to feed
+  navigate("flashcards");   // your feed page id
+
+  // 2️⃣ Wait for DOM paint
+  setTimeout(() => {
+
+    const target = document.querySelector(
+      `.short[data-video-id="${videoId}"]`
+    );
+
+    if (target) {
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    } else {
+      console.log("Video not loaded yet");
+    }
+
+  }, 300);
+}
+
+
+
+//open-Edit.
+document.getElementById("editProfileBtn").addEventListener("click", () => {
+  openEditProfile();
+});
+
+
+//Close-Edit.
+document.getElementById("exitEditProfile").addEventListener("click", () => {
+  openProfile(CURRENT_USER_ID);
+});
+
+
+
+//Open-Edit-Profile.
+async function openEditProfile() {
+
+  navigate("edit-profile");
+
+  const { data } = await supabaseClient
+    .from("profiles")
+    .select("*")
+    .eq("id", CURRENT_USER_ID)
+    .single();
+
+  document.getElementById("editAvatarPreview").src =
+    data?.avatar_url || "default.png";
+
+  document.getElementById("editUsername").value =
+    data?.username || "";
+
+  document.getElementById("editBio").value =
+    data?.bio || "";
+}
+
+
+
+
+//Open-Edit-Profile.
+ //1.Avatar-Change.
+const avatarInput = document.getElementById("avatarInput");
+
+document.getElementById("changeAvatarBtn").addEventListener("click", () => {
+  avatarInput.click();
+});
+
+avatarInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  document.getElementById("editAvatarPreview").src =
+    URL.createObjectURL(file);
+});
+
+
+//Saving-Avatar.
+document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+
+  const username = document.getElementById("editUsername").value;
+  const bio = document.getElementById("editBio").value;
+  const avatarFile = avatarInput.files[0];
+
+  let avatarUrl;
+
+  // upload avatar if changed
+  if (avatarFile) {
+    const fileName = `avatars/${Date.now()}_${avatarFile.name}`;
+
+    await supabaseClient.storage
+      .from("avatars")
+      .upload(fileName, avatarFile);
+
+    const { data } = supabaseClient.storage
+      .from("avatars")
+      .getPublicUrl(fileName);
+
+    avatarUrl = data.publicUrl;
+  }
+
+  await supabaseClient
+    .from("profiles")
+    .update({
+      username,
+      bio,
+      ...(avatarUrl && { avatar_url: avatarUrl })
+    })
+    .eq("id", CURRENT_USER_ID);
+
+  alert("Profile updated");
+
+  // refresh profile page
+  openProfile(CURRENT_USER_ID);
+});
+
+
+
+
+ /****
+    Flashcards---Logic---End
+               ****/
+
+
+
+
+
+
+
+
+
+
+//Browser--rules
+let mediaUnlocked = false;
+
+document.addEventListener(
+  "pointerdown", // 👈 IMPORTANT: use pointerdown, not click
+  () => {
+    mediaUnlocked = true;
+    console.log("Media unlocked");
+  },
+  { once: true }
+);  
+
+
+
+
+
+
+
+
+/*****
+       Voice-Logic
+                    *****/
 
 
 
 let currentRoomId = null;
 let unsubscribeRoom = null;
 let roomDeleteUnsub = null;
-
-const user = {
-  id: "guest_" + Math.random().toString(36).slice(2, 9),
-  name: "Guest",
-  avatarUrl: "Assets/girl.jpg"
-};
+let user = null;
 
 
 
 
 
-  //join-function
-async  function joinroom(docId){
-    currentRoomId = docId;
-    roomData(docId)
-    roomUI(docId)
-    unsubscribeRoom =        listeners(docId)
-    roomDeleteUnsub = watchRoomDeletion(docId);
-    await Joinvoicechannel(docId)
+
+const createbtn = document.getElementById("create-room");
+const container = document.getElementById("input-container");
+const confirmbtn = document.getElementById("Confirm-button");
+const Data = document.getElementById("data");
+
+
+
+//voice-card-container.
+createbtn.addEventListener("click", () => {
+  createbtn.classList.add("hidden");
+  container.classList.remove("hidden");
+  Data.focus();
+});
+
+Data.addEventListener("input",()=>{
+  confirmbtn.disabled = !Data.value.trim();
+});
+
+
+
+
+
+async function Createroom() {
+
+  const UserInput = Data.value.trim();
+
+  if (!UserInput || UserInput.length > 30) {
+    alert("Invalid room name");
+    return;
   }
-  
 
+  try {
 
+    // ⭐ fetch avatar from Supabase profile
+    const { data: profile } = await supabaseClient
+      .from("profiles")
+      .select("avatar_url")
+      .eq("id", CURRENT_USER_ID)
+      .single();
 
+    const avatarUrl = profile?.avatar_url || null;
 
-      //voice-room-data-(saved);
-  function roomData(docId){
-  db.collection("rooms")
-    .doc(docId)
-    .collection("users")
-    .doc(user.id)
-    .set({
-      name: user.name,
-      avatarUrl: user.avatarUrl,
-      joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+    // ⭐ create firebase room
+    const docRef = await db.collection("rooms").add({
+      name: UserInput,
+      createdBy: CURRENT_USER_ID,
+      adminAvatar: avatarUrl,   // snapshot for fast UI
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-}
- 
- 
- 
- 
- 
-      //voice-room-UI.
-   function roomUI(docId) {
-   const app = document.getElementById("app");
-   const nav = document.querySelector(".nav-container");
-   const roomUi = document.getElementById("roomUI");
-   //process...
-   const UIData= docId;
-   roomUi.classList.remove("hidden");
-   app.classList.add("hidden");
-   nav.classList.add("hidden");
 
-    
+    Data.value = "";
+    container.classList.add("hidden");
+    createbtn.classList.remove("hidden");
+
+    joinRoomAsAdmin(docRef.id);
+
+  } catch (err) {
+    console.error(err);
   }
- 
- 
- 
- 
- 
- 
-      //room-user-data.
-    function listeners(docId) {
-  return db
-    .collection("rooms")
-    .doc(docId)
-    .collection("users")
-    .onSnapshot(snapshot => {
-      snapshot.docChanges().forEach(change => {
-        const data = change.doc.data();
-        const name = data.name;
-        const avatarUrl = data.avatarUrl || "default.png";
+  console.log("createroom")
+}
 
-        if (change.type === "added") {
-          showmessage(name, "joined the room", avatarUrl,"join");
-        }
+async function joinRoomAsAdmin(roomId) {
 
-        if (change.type === "removed") {
-          showmessage(name, "left the room", avatarUrl,"leave");
-        }
+  currentRoomId = roomId;
+
+  try {
+
+    // ⭐ fetch profile from Supabase
+    const { data: profile } = await supabaseClient
+      .from("profiles")
+      .select("username, avatar_url")
+      .eq("id", CURRENT_USER_ID)
+      .single();
+
+    const name = profile?.username || "User";
+    const avatarUrl = profile?.avatar_url || null;
+
+    // ⭐ add participant to Firebase room
+    await db.collection("rooms")
+      .doc(roomId)
+      .collection("users")
+      .doc(CURRENT_USER_ID)
+      .set({
+        name,
+        avatarUrl,
+        role: "admin",
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
+
+    roomUI();
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+
+
+function loadrooms() {
+
+  const VoiceContainer = document.getElementById("voice-card");
+
+  db.collection("rooms")
+    .orderBy("createdAt", "desc")
+    .onSnapshot((snapshot) => {
+
+      if (!snapshot) return;
+
+      VoiceContainer.replaceChildren();
+
+      snapshot.forEach((doc) => {
+
+        const data = doc.data();
+
+        const roomId = doc.id;
+        const roomName = data?.name || "Room";
+        const avatar = data?.adminAvatar || "default.png";
+        const createdBy = data?.createdBy || null;
+
+        voicecard(roomId, roomName, avatar, createdBy);
+      });
+
     });
 }
-    
-    
-    
-    
-    //show-msg-in-viewbox.
-    function showmessage(name, text, avatarUrl, type = "join") {
-  const view = document.getElementById("view");
 
-  const msg = document.createElement("div");
 
-  //  base class (always)
-  msg.classList.add("msgAlignbox");
+function voicecard(docId, roomName, avatarUrl, createdBy) {
 
-  //  animation based on type
-  if (type === "join") {
-    msg.classList.add("join-msg");
-  }
+  const Container = document.getElementById("voice-card");
 
-  if (type === "leave") {
-    msg.classList.add("leave-msg");
-  }
+  const card = document.createElement("div");
+  card.className = "voice-card";
+  card.dataset.roomId = docId;
 
-  // optional: store metadata
-  msg.dataset.name = name;
-
-  msg.innerHTML = `
-    <div class="msgAvatar">
-      <img src="${avatarUrl || 'girl.jpg'}" alt="${name}">
+  card.innerHTML = `
+    <div class="vc-left">
+      <img class="vc-avatar"
+           src="${avatarUrl || "default.png"}"
+           loading="lazy"
+           decoding="async"
+           onerror="this.src='default.png'">
     </div>
-    <div class="msgStyle">
-      <p><strong>${name}</strong> ${text}</p>
+
+    <div class="vc-right">
+      <div class="vc-top">
+        <div class="live-dot"></div>
+        <span class="live-text">Live now</span>
+        <i class="ri-group-fill">
+          <span class="member-count">0</span>
+        </i>
+      </div>
+
+      <p class="room-name">${roomName}</p>
+      <button class="join-btn">Join</button>
     </div>
   `;
 
-  //  FIRST add to DOM (important for animation)
-  view.appendChild(msg);
+  Container.appendChild(card);
 
-  //  auto remove AFTER animation ends (best practice)
-  if (type === "join" || type === "leave") {
-    msg.addEventListener("animationend", () => {
-      msg.remove();
+  // ⭐ join button
+  card.querySelector(".join-btn")
+    .addEventListener("click", () => joinroom(docId));
+
+  // ⭐ member count realtime
+  const countEl = card.querySelector(".member-count");
+  db.collection("rooms")
+    .doc(docId)
+    .collection("users")
+    .onSnapshot((snap) => {
+      countEl.textContent = snap.size;
+    });
+
+  // ⭐ avatar → creator profile
+  if (createdBy) {
+    card.querySelector(".vc-avatar")
+      .addEventListener("click", (e) => {
+        e.stopPropagation();
+        openProfile(createdBy);
+      });
+  }
+}
+
+async function joinroom(docId) {
+
+  // ⭐ prevent rejoin
+  if (currentRoomId === docId) return;
+
+  // ⭐ cleanup previous listeners
+  if (unsubscribeRoom) unsubscribeRoom();
+  if (roomDeleteUnsub) roomDeleteUnsub();
+
+  currentRoomId = docId;
+
+  try {
+
+    // ⭐ ensure user exists in room participants
+    await ensureUserJoined(docId);
+
+    // ⭐ load metadata
+    await roomData(docId);
+
+    // ⭐ show UI
+    roomUI();
+
+    // ⭐ start listeners
+    unsubscribeRoom = listeners(docId);
+    roomDeleteUnsub = watchRoomDeletion(docId);
+
+    // ⭐ pause all videos when entering voice
+    pauseAllVideos?.();
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+
+
+async function ensureUserJoined(roomId) {
+
+  const ref = db.collection("rooms")
+    .doc(roomId)
+    .collection("users")
+    .doc(CURRENT_USER_ID);
+
+  const snap = await ref.get();
+
+  if (!snap.exists) {
+
+    // fetch profile snapshot
+    const { data } = await supabaseClient
+      .from("profiles")
+      .select("username, avatar_url")
+      .eq("id", CURRENT_USER_ID)
+      .single();
+
+    await ref.set({
+      name: data?.username || "User",
+      avatarUrl: data?.avatar_url || null,
+      role: "listener",
+      joinedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
   }
-
-  // optional: scroll (won't affect floating messages)
-  view.scrollTop = view.scrollHeight;
 }
- 
- 
- 
- 
- 
-   //leaving-room
-     
-  function leaveroom() {
-  if (!currentRoomId) return; // safety
 
-  // remove user from firestore
+
+
+async function roomData(docId) {
+
+  try {
+
+    // ⭐ fetch profile snapshot
+    const { data: profile } = await supabaseClient
+      .from("profiles")
+      .select("username, avatar_url")
+      .eq("id", CURRENT_USER_ID)
+      .single();
+
+    const name = profile?.username || "User";
+    const avatarUrl = profile?.avatar_url || null;
+
+    // ⭐ write participant snapshot
+    return db.collection("rooms")
+      .doc(docId)
+      .collection("users")
+      .doc(CURRENT_USER_ID)
+      .set({
+        name,
+        avatarUrl,
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+
+
+function roomUI() {
+  document.getElementById("roomUI").classList.remove("hidden");
+  document.getElementById("app").classList.add("hidden");
+  document.querySelector(".nav-container").classList.add("hidden");
+}
+
+
+let initialLoad = true;
+
+
+
+
+function listeners(docId) {
+
+  return db.collection("rooms")
+    .doc(docId)
+    .collection("users")
+    .onSnapshot(snapshot => {
+
+      snapshot.docChanges().forEach(change => {
+
+        const data = change.doc.data();
+        const avatar = data?.avatarUrl || "default.png";
+
+        if (!initialLoad) {
+
+          if (change.type === "added") {
+            showmessage(data.name, "joined the room", avatar, "join");
+          }
+
+          if (change.type === "removed") {
+            showmessage(data.name, "left the room", avatar, "leave");
+          }
+        }
+      });
+
+      initialLoad = false;
+    });
+}
+
+
+
+
+function showmessage(name, actionText, avatarUrl, type = "join") {
+
+  const container = document.getElementById("room-messages");
+  if (!container) return;
+
+  const msg = document.createElement("div");
+  msg.className = `room-msg ${type}`;
+
+  msg.innerHTML = `
+    <img src="${avatarUrl || "default.png"}" onerror="this.src='default.png'">
+    <span><b>${name}</b> ${actionText}</span>
+  `;
+  if (container.children.length > 3) {
+  container.firstChild.remove();
+}
+
+  container.appendChild(msg);
+
+  // ⭐ auto remove with fade
+  setTimeout(() => {
+    msg.style.animation = "msgExit 300ms ease forwards";
+    setTimeout(() => msg.remove(), 300);
+  }, 2500);
+}
+
+
+
+function watchRoomDeletion(roomId) {
+
+  return db.collection("rooms")
+    .doc(roomId)
+    .onSnapshot(doc => {
+
+      if (!doc.exists) {
+
+        // ⭐ show system message
+        showmessage("System", "room ended", null, "leave");
+
+        // ⭐ cleanup listeners
+        unsubscribeRoom?.();
+        roomDeleteUnsub?.();
+
+        // ⭐ remove self (optional cleanup)
+        db.collection("rooms")
+          .doc(roomId)
+          .collection("users")
+          .doc(CURRENT_USER_ID)
+          .delete()
+          .catch(()=>{});
+
+        // ⭐ reset UI after delay
+        setTimeout(() => {
+          resetUI();
+        }, 1500);
+      }
+    });
+}
+
+
+function leaveroom() {
+
+  if (!currentRoomId) return;
+
+  // ⭐ show leave message
+  showmessage("You", "left the room", null, "leave");
+
+  // ⭐ remove self from participants
   db.collection("rooms")
     .doc(currentRoomId)
     .collection("users")
-    .doc(user.id)
-    .delete();
+    .doc(CURRENT_USER_ID)
+    .delete()
+    .catch(console.error);
 
-  // stop listening
+  // ⭐ cleanup listeners
   if (unsubscribeRoom) {
     unsubscribeRoom();
     unsubscribeRoom = null;
   }
 
-  currentRoomId = null; // reset
+  if (roomDeleteUnsub) {
+    roomDeleteUnsub();
+    roomDeleteUnsub = null;
+  }
 
-  // UI reset
+  // ⭐ clear state
+  currentRoomId = null;
+
+  // ⭐ reset UI with slight delay
+  setTimeout(() => {
+    resetUI();
+  }, 800);
+}
+
+
+
+
+async function adminLeaveRoom(roomId) {
+
+  if (!roomId) return;
+
+  try {
+
+    // ⭐ UX message
+    showmessage("You", "ended the room", null, "leave");
+
+    const roomRef = db.collection("rooms").doc(roomId);
+    const usersSnap = await roomRef.collection("users").get();
+
+    const batch = db.batch();
+
+    usersSnap.forEach(doc => batch.delete(doc.ref));
+    batch.delete(roomRef);
+
+    await batch.commit();
+
+    // ⭐ cleanup listeners
+    unsubscribeRoom?.();
+    roomDeleteUnsub?.();
+
+    currentRoomId = null;
+
+    // ⭐ delay UI reset
+    setTimeout(() => {
+      resetUI();
+    }, 800);
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function resetUI() {
   document.getElementById("roomUI").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
   document.querySelector(".nav-container").classList.remove("hidden");
 }
-
  
- 
- 
- 
- 
- 
- //*Agora-voice-*//
- const APP_ID =  "c0aaefec9bad469eaa9f3d5562bf8dc0"
-let client ;
-let localAudioTrack;
+ confirmbtn.addEventListener("click", () => {
+   Createroom();
+ });
+       //*Agora-voice-*//
+       
+       
+       
+       
 
 
+
+
+
+
+
+
+
+
+  //Join-Voice-channel
 async function Joinvoicechannel(docId){
    client = 
    AgoraRTC.createClient({ mode : "rtc" , codec : "vp8"});
@@ -849,11 +1751,35 @@ async function Joinvoicechannel(docId){
 };
    
   
+  
+  
+  
+  
+  
+  
+  
+  
+    //Mic-Logic.
 let isMicOn = true;
+
+
+
+
+
 
 const micBtn = document.getElementById("micBtn");
 const micIcon = document.getElementById("micIcon");
 
+
+
+
+
+
+
+
+
+
+ //mic-btn-Logic.
 micBtn.addEventListener("click", async () => {
   if (!localAudioTrack) {
     console.warn("Mic not started yet");
@@ -879,7 +1805,13 @@ micBtn.addEventListener("click", async () => {
 
 
    
-     
+    
+    
+    
+    
+    
+    
+     //Leave-Voice-channel
  async function leaveVoicechannel(){
     // Agora cleanup
   if (localAudioTrack) {
@@ -898,6 +1830,10 @@ micBtn.addEventListener("click", async () => {
 
 
 
+
+
+
+//Exit-Voice-room.
 const exit = document.getElementById("close");
 exit.addEventListener("click", () => {
   handleLeaveRoom(currentRoomId);
@@ -906,10 +1842,25 @@ exit.addEventListener("click", () => {
 
 
 
- 
+
+
+
+
+
+
+ /**** 
+      Inside-Voice-room
+                         ****/
 
  
- //--start-voice-room.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+     //--start-voice-room.
   const Voicebtn = document.getElementById("voice_start");
  
    Voicebtn.addEventListener("click", async ()=>{
@@ -952,7 +1903,6 @@ MicBtn.addEventListener("click", () => {
     MicIcon.className = "ri-mic-line";
   }
 });
-/*******END******/
 
 
 
@@ -960,12 +1910,247 @@ MicBtn.addEventListener("click", () => {
 
 
 
-    //calling-functions.
+
+
+     /*******END
+             AGORA
+                  ******/
+
+
+
+
+
+
+
+  //calling-loadrooms-functions
   document.addEventListener("DOMContentLoaded", () => {
   loadrooms();
 });
 
-confirmbtn.addEventListener("click", Createroom);
-  
- 
+
+
+
+
+
+
+
+
+ /*****
+        Voice-End
+                   *****/
+
+
+
+
+
+
+
+
+
+
+
+/*****
+       Home-Logic
+                        *****/
+
+
+
+
+
+
+
+    //Home-UI&Data-Logic.
+    
+let adminActiveVideo = null;
+
+
+//Render-Home-Ui
+function renderHomeUI() {
+  const Homeui = document.getElementById("Home-ui");
+  if (!Homeui) return;
+
+  Homeui.innerHTML = "";
+
+  const UI = document.createElement("div");
+  UI.classList.add("UIcnt");
+
+  UI.innerHTML = `
+    <div class="profile">
+      <div class="H-avatar"></div>
+
+      <div class="Admin-stats">
+        <div class="Admin-post">
+          <span>Posts</span>
+          <span id="admin-post-count">0</span>
+        </div>
+
+        <div class="Admin-views">
+          <span>Views</span>
+          <span id="admin-view-count">0</span>
+        </div>
+
+        <div class="Admin-Followers">
+          <span>Followers</span>
+          <span id="admin-follower-count">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="postGrid-cnt">
+      <div class="Grids" id="adminPostGrid"></div>
+    </div>
+  `;
+
+  Homeui.appendChild(UI);
+  console.log("Admin Home UI injected");
+}
+//Load-Data
+async function loadAdminHomeData() {
+  try {
+    const user = getUserId();
+
+    // 🔐 Admin guard
+    if (!isAdmin(user)) {
+      console.warn("Access denied: not admin");
+      return;
+    }
+
+    console.log("Loading admin home data...");
+
+    /* ================== FETCH VIDEOS ================== */
+    const { data: videos, error } = await supabaseClient
+      .from("video_posts")
+      .select("id, video_url, user_id, views, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    /* ================== POSTS ================== */
+    const totalPosts = videos.length;
+
+    /* ================== TOTAL VIEWS ================== */
+    const totalViews = videos.reduce(
+      (sum, v) => sum + (v.views || 0), 0
+    );
+
+    /* ================== TOTAL FOLLOWERS ================== */
+    const { count: totalFollowers } = await supabaseClient
+      .from("followers")
+      .select("*", { count: "exact", head: true });
+
+    /* ================== UPDATE UI ================== */
+    document.getElementById("admin-post-count").innerText = totalPosts;
+    document.getElementById("admin-view-count").innerText = totalViews;
+    document.getElementById("admin-follower-count").innerText =
+      totalFollowers || 0;
+
+    /* ================== RENDER VIDEOS ================== */
+    renderAdminHomeVideos(videos);
+
+    console.log("Admin home loaded ✔");
+
+  } catch (err) {
+    console.error("Admin home load failed:", err);
+  }
+}
+//Load-admin-data.
+function renderAdminHomeVideos(videos) {
+  const grid = document.getElementById("adminPostGrid");
+  if (!grid) return;
+
+  grid.innerHTML = "";
+
+  videos.forEach(videoData => {
+    const card = document.createElement("div");
+    card.className = "admin-video-card";
+    card.style.position = "relative";
+
+    const video = document.createElement("video");
+    video.src = videoData.video_url;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+
+    video.style.width = "100%";
+    video.style.height = "100%";
+    video.style.objectFit = "cover";
+
+    // ▶️ Play overlay
+    const overlay = document.createElement("div");
+    overlay.className = "admin-play-overlay";
+    overlay.innerHTML = `<i class="ri-play-fill"></i>`;
+
+    // Click logic
+    card.addEventListener("click", () => {
+      // Pause previously playing video
+      if (adminActiveVideo && adminActiveVideo !== video) {
+        adminActiveVideo.pause();
+        const oldOverlay =
+          adminActiveVideo.parentElement.querySelector(".admin-play-overlay");
+        if (oldOverlay) oldOverlay.classList.remove("hidden");
+      }
+
+      if (video.paused) {
+        video.play().catch(() => {});
+        overlay.classList.add("hidden");
+        adminActiveVideo = video;
+      } else {
+        video.pause();
+        overlay.classList.remove("hidden");
+        adminActiveVideo = null;
+      }
+    });
+
+    card.append(video, overlay);
+    grid.appendChild(card);
+  });
+
+  console.log("Admin videos rendered:", videos.length);
+}
+
+
+
+
+
+//Dashboard...
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      /*** Follow 
+        &  Unfollow ***/
+
+
+
+
+
+
+
+
+
+
+
 });
